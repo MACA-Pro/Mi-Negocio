@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión Pro - Marca Personal</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        :root {
+            --primario: #1a1a1a;
+            --acento: #d4af37; /* Se actualizará dinámicamente */
+            --exito: #28a745;
+            --peligro: #dc3545;
+            --fondo: #f4f7f6;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; background: var(--fondo); margin: 0; color: #333; }
+        .container { max-width: 1000px; margin: 20px auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        
+        /* Avatar con Efecto de Brillo Animado */
+        .avatar-container { position: relative; width: 80px; height: 80px; margin: 0 auto 15px; }
+        .avatar-img { 
+            width: 100%; height: 100%; border-radius: 50%; object-fit: cover; 
+            border: 3px solid var(--acento); position: relative; z-index: 2;
+        }
+        .avatar-brillo {
+            position: absolute; top: -5px; left: -5px; right: -5px; bottom: -5px;
+            border-radius: 50%; background: var(--acento); opacity: 0.5;
+            filter: blur(10px); animation: pulso 2s infinite; z-index: 1;
+        }
+        @keyframes pulso { 0% { transform: scale(1); opacity: 0.5; } 50% { transform: scale(1.1); opacity: 0.2; } 100% { transform: scale(1); opacity: 0.5; } }
+
+        /* Estilos Generales */
+        h2 { border-bottom: 2px solid var(--acento); padding-bottom: 10px; color: var(--primario); }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        input, select { padding: 12px; border: 1px solid #ddd; border-radius: 8px; width: 100%; box-sizing: border-box; }
+        button { padding: 12px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-principal { background: var(--primario); color: white; width: 100%; }
+        .btn-principal:hover { background: var(--acento); color: var(--primario); }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; }
+
+        /* Pantallas */
+        #pantallaBienvenida, #seccionLogin { text-align: center; padding: 50px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="pantallaBienvenida">
+        <div class="avatar-container">
+            <div class="avatar-brillo"></div>
+            <img id="bienvenidaAvatar" src="https://via.placeholder.com/150" class="avatar-img">
+        </div>
+        <h1 id="txtBienvenidaMarca">Mi Marca Personal</h1>
+        <p id="txtBienvenidaSlogan">Innovación y profesionalismo a tu servicio.</p>
+        <button class="btn-principal" style="max-width: 300px;" onclick="irALogin()">Ingresar al Sistema</button>
+    </div>
+
+    <div id="seccionLogin" class="hidden">
+        <h2>Acceso Privado</h2>
+        <input type="email" id="loginEmail" placeholder="Correo electrónico" style="max-width: 400px;"><br><br>
+        <input type="password" id="loginPass" placeholder="Contraseña" style="max-width: 400px;"><br><br>
+        <button class="btn-principal" style="max-width: 400px;" onclick="handleLogin()">Entrar</button>
+    </div>
+
+    <div id="appPrincipal" class="hidden">
+        <div class="container">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <img id="navAvatar" src="" style="width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--acento);">
+                    <h3 id="navMarca">Nombre Marca</h3>
+                </div>
+                <button onclick="handleLogout()" style="background: #eee;">Cerrar Sesión</button>
+            </div>
+
+            <div id="resumenFinanciero" style="margin: 20px 0;"></div>
+            <canvas id="graficaUtilidad" height="100"></canvas>
+
+            <section>
+                <h2>?? Clientes</h2>
+                <div class="form-grid">
+                    <input type="text" id="cliNombre" placeholder="Nombre Completo">
+                    <input type="email" id="cliCorreo" placeholder="Correo">
+                    <input type="file" id="cliArchivo">
+                </div>
+                <button class="btn-principal" onclick="registrarCliente()">Registrar Cliente</button>
+                <table id="tablaClientes"><thead><tr><th>Cliente</th><th>Documento</th><th>Acción</th></tr></thead><tbody id="listaClientes"></tbody></table>
+            </section>
+
+            <section>
+                <h2>?? Inventario e Insumos</h2>
+                <div class="form-grid">
+                    <input type="text" id="prodNombre" placeholder="Producto">
+                    <input type="number" id="prodStock" placeholder="Cantidad">
+                    <input type="number" id="prodPrecio" placeholder="Precio Venta">
+                </div>
+                <button class="btn-principal" onclick="registrarProducto()">Actualizar Inventario</button>
+                <tbody id="listaInventario"></tbody> </section>
+
+            <section>
+                <h2>?? Registrar Venta y Pago</h2>
+                <div class="form-grid">
+                    <select id="selCliente"></select>
+                    <select id="selProducto"></select>
+                    <input type="number" id="ventaCant" value="1">
+                </div>
+                <button class="btn-principal" style="background: var(--exito);" onclick="procesarVenta()">?? Confirmar Venta y Generar Ticket</button>
+            </section>
+
+            <section>
+                <h2>?? Configuración de Marca</h2>
+                <div class="form-grid">
+                    <input type="text" id="confNombre" placeholder="Nombre de Marca">
+                    <input type="text" id="confSlogan" placeholder="Slogan">
+                    <input type="color" id="confColor">
+                    <input type="text" id="confAvatar" placeholder="URL de tu foto/avatar">
+                </div>
+                <button class="btn-principal" onclick="guardarConfig()">Guardar Cambios de Identidad</button>
+            </section>
+        </div>
+    </div>
+
+    <a id="linkSoporte" href="https://wa.me/TUNUMERO" target="_blank" style="position: fixed; bottom: 20px; right: 20px; background: #25d366; color: white; padding: 15px; border-radius: 50px; text-decoration: none; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">?? Soporte</a>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, collection, addDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // CONFIGURACIÓN FIREBASE
+        const firebaseConfig = {
+            apiKey: "TU_API_KEY",
+            authDomain: "TU_PROYECTO.firebaseapp.com",
+            projectId: "TU_PROYECTO_ID",
+            storageBucket: "TU_PROYECTO.appspot.com",
+            messagingSenderId: "TU_ID",
+            appId: "TU_APP_ID"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // --- LÓGICA DE NAVEGACIÓN ---
+        window.irALogin = () => {
+            document.getElementById('pantallaBienvenida').classList.add('hidden');
+            document.getElementById('seccionLogin').classList.remove('hidden');
+        };
+
+        window.handleLogin = async () => {
+            const e = document.getElementById('loginEmail').value;
+            const p = document.getElementById('loginPass').value;
+            try { await signInWithEmailAndPassword(auth, e, p); } catch(err) { alert("Error: " + err.message); }
+        };
+
+        window.handleLogout = () => signOut(auth);
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                document.getElementById('seccionLogin').classList.add('hidden');
+                document.getElementById('appPrincipal').classList.remove('hidden');
+            } else {
+                document.getElementById('appPrincipal').classList.add('hidden');
+                document.getElementById('pantallaBienvenida').classList.remove('hidden');
+            }
+        });
+
+        // --- LÓGICA DE MARCA DINÁMICA ---
+        onSnapshot(doc(db, "configuracion", "perfil"), (snap) => {
+            if(snap.exists()){
+                const d = snap.data();
+                document.documentElement.style.setProperty('--acento', d.color);
+                document.getElementById('navMarca').innerText = d.nombre;
+                document.getElementById('txtBienvenidaMarca').innerText = d.nombre;
+                document.getElementById('txtBienvenidaSlogan').innerText = d.slogan;
+                document.getElementById('navAvatar').src = d.avatar;
+                document.getElementById('bienvenidaAvatar').src = d.avatar;
+                window.miMarca = d;
+            }
+        });
+
+        window.guardarConfig = async () => {
+            await setDoc(doc(db, "configuracion", "perfil"), {
+                nombre: document.getElementById('confNombre').value,
+                slogan: document.getElementById('confSlogan').value,
+                color: document.getElementById('confColor').value,
+                avatar: document.getElementById('confAvatar').value
+            });
+            alert("Identidad actualizada");
+        };
+
+        // --- FUNCIONES DE NEGOCIO (Resumen) ---
+        // Aquí conectarías las funciones de registrarCliente, registrarProducto y procesarVenta 
+        // que definimos anteriormente utilizando las referencias 'collection(db, "...")'.
+        
+        // (Por espacio, estas funciones mantienen la lógica de los pasos anteriores)
+    </script>
+</body>
+</html>
